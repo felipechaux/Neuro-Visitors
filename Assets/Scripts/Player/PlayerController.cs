@@ -26,6 +26,14 @@ namespace NeuroVisitors.Player
         [SerializeField] private Vector2 groundCheckOffset = new Vector2(0f, 0f);
         [SerializeField] private LayerMask groundLayer;
 
+        [Header("Dash Settings")]
+        [SerializeField] private float dashForce = 20f;
+        [SerializeField] private float dashDuration = 0.2f;
+        [SerializeField] private float dashCooldown = 1f;
+
+        [Header("Visual Juice")]
+        [SerializeField] private GameObject dashEffectPrefab;
+
         [Header("Dust Effects")]
         [SerializeField] private ParticleSystem dustParticles;
 
@@ -36,6 +44,7 @@ namespace NeuroVisitors.Player
         // Input System
         private InputAction _moveAction;
         private InputAction _jumpAction;
+        private InputAction _dashAction;
 
         // State
         private float _moveInput;
@@ -46,6 +55,10 @@ namespace NeuroVisitors.Player
         private bool _isJumping;
         private bool _jumpReleased;
         private bool _isFacingRight = true;
+        
+        private bool _isDashing;
+        private float _dashTimeCounter;
+        private float _dashCooldownCounter;
 
         // Animation hashes
         private static readonly int AnimSpeed = Animator.StringToHash("Speed");
@@ -81,16 +94,23 @@ namespace NeuroVisitors.Player
             _jumpAction.AddBinding("<Keyboard>/space");
             _jumpAction.AddBinding("<Gamepad>/buttonSouth");
 
+            _dashAction = new InputAction("Dash", InputActionType.Button);
+            _dashAction.AddBinding("<Keyboard>/leftShift");
+            _dashAction.AddBinding("<Gamepad>/buttonWest");
+
             _moveAction.Enable();
             _jumpAction.Enable();
+            _dashAction.Enable();
         }
 
         private void OnDisable()
         {
             _moveAction?.Disable();
             _jumpAction?.Disable();
+            _dashAction?.Disable();
             _moveAction?.Dispose();
             _jumpAction?.Dispose();
+            _dashAction?.Dispose();
         }
 
         private void Start()
@@ -103,16 +123,23 @@ namespace NeuroVisitors.Player
 
         private void Update()
         {
+            if (_isDashing) return;
+
             GatherInput();
             HandleCoyoteTime();
             HandleJumpBuffer();
             HandleJump();
             HandleJumpCut();
+            HandleDash();
             UpdateAnimator();
+            
+            if (_dashCooldownCounter > 0) _dashCooldownCounter -= Time.deltaTime;
         }
 
         private void FixedUpdate()
         {
+            if (_isDashing) return;
+
             CheckGrounded();
             ApplyMovement();
             ApplyBetterJumpPhysics();
@@ -173,6 +200,7 @@ namespace NeuroVisitors.Player
             {
                 dustParticles.Play();
             }
+
         }
 
         #endregion
@@ -260,6 +288,7 @@ namespace NeuroVisitors.Player
                 {
                     dustParticles.Play();
                 }
+
             }
         }
 
@@ -291,6 +320,40 @@ namespace NeuroVisitors.Player
         }
 
         #endregion
+
+        #region Dash
+
+        private void HandleDash()
+        {
+            if (_dashAction.WasPressedThisFrame() && _dashCooldownCounter <= 0 && !_isDashing)
+            {
+                StartCoroutine(PerformDash());
+            }
+        }
+
+        private System.Collections.IEnumerator PerformDash()
+        {
+            _isDashing = true;
+            float originalGravity = _rb.gravityScale;
+            _rb.gravityScale = 0f;
+            
+            float dashDir = _isFacingRight ? 1 : -1;
+            if (Mathf.Abs(_moveInput) > 0.1f) dashDir = Mathf.Sign(_moveInput);
+            
+            _rb.linearVelocity = new Vector2(dashDir * dashForce, 0f);
+            
+            if (dashEffectPrefab != null) Instantiate(dashEffectPrefab, transform.position, Quaternion.identity);
+            
+            yield return new WaitForSeconds(dashDuration);
+            
+            _rb.gravityScale = originalGravity;
+            _rb.linearVelocity = new Vector2(_rb.linearVelocity.x * 0.5f, 0f);
+            _isDashing = false;
+            _dashCooldownCounter = dashCooldown;
+        }
+
+        #endregion
+
 
         #region Animation
 

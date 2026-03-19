@@ -15,6 +15,12 @@ namespace NeuroVisitors.Environment
         [Range(0f, 1f)]
         [SerializeField] private float parallaxFactorY = 0.2f;
 
+        [Header("Depth Boost (Multi-Plane)")]
+        [Tooltip("If enabled, layers closer to the camera (positive Z vs camera) move more, approximating multi-plane depth.")]
+        [SerializeField] private bool useZDepthBoost = true;
+        [SerializeField] private float zDepthBoostRange = 12f;
+        [SerializeField] private float zDepthBoostStrength = 1f;
+
         [Header("Infinite Scrolling")]
         [SerializeField] private bool infiniteHorizontal;
         [SerializeField] private float textureUnitSizeX = 20f;
@@ -37,8 +43,16 @@ namespace NeuroVisitors.Environment
 
             Vector3 deltaMovement = _cam.position - _lastCamPos;
 
-            float moveX = deltaMovement.x * parallaxFactorX;
-            float moveY = deltaMovement.y * parallaxFactorY;
+            float zBoost = 1f;
+            if (useZDepthBoost)
+            {
+                float zDist = transform.position.z - _cam.position.z; // positive = in front of camera
+                float depth01 = Mathf.Clamp01(zDist / Mathf.Max(0.001f, zDepthBoostRange));
+                zBoost = 1f + depth01 * zDepthBoostStrength;
+            }
+
+            float moveX = deltaMovement.x * parallaxFactorX * zBoost;
+            float moveY = deltaMovement.y * parallaxFactorY * zBoost;
 
             transform.position += new Vector3(moveX, moveY, 0f);
 

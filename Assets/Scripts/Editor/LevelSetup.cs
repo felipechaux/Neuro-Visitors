@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEditor;
+using UnityEngine.Rendering;
+using NeuroVisitors.Story;
 
 namespace NeuroVisitors.Editor
 {
@@ -82,21 +84,11 @@ namespace NeuroVisitors.Editor
 
             if (bgSprite != null)
             {
-                // Use Simple (non-tiled) mode and scale the transform instead
-                // This avoids the 9-slice vertex overflow error
-                GameObject bgLayer = FindOrCreateChild(bgParent.transform, "BG_Space");
-                bgLayer.transform.localPosition = new Vector3(0f, 0f, 10f);
-                bgLayer.transform.localScale = new Vector3(5f, 3f, 1f);
-
-                var sr = GetOrAddComponent<SpriteRenderer>(bgLayer);
-                sr.sprite = bgSprite;
-                sr.sortingOrder = -100;
-                sr.drawMode = SpriteDrawMode.Simple;
-
-                // Add parallax
-                var parallax = GetOrAddComponent<NeuroVisitors.Environment.ParallaxLayer>(bgLayer);
-                SetSerializedField(parallax, "parallaxFactorX", 0.1f);
-                SetSerializedField(parallax, "parallaxFactorY", 0.05f);
+                // Multi-plane background (GDD "Chrono-Fracture" depth approximation).
+                CreateBgLayer(bgParent.transform, "BG_Layer1_Foreground", 0.18f, 0.06f, new Vector3(0f, 0f, 3f), new Vector3(6f, 3.5f, 1f), -120, bgSprite);
+                CreateBgLayer(bgParent.transform, "BG_Layer2_PlatformPlane", 0.10f, 0.03f, new Vector3(0f, 0f, 0.6f), new Vector3(5f, 3f, 1f), -112, bgSprite);
+                CreateBgLayer(bgParent.transform, "BG_Layer3_Background", 0.04f, 0.01f, new Vector3(0f, 0f, -2.5f), new Vector3(8f, 5f, 1f), -102, bgSprite);
+                CreateBgLayer(bgParent.transform, "BG_Layer4_Distant", 0.015f, 0.004f, new Vector3(0f, 0f, -6f), new Vector3(11f, 6f, 1f), -96, bgSprite);
             }
             else
             {
@@ -115,6 +107,26 @@ namespace NeuroVisitors.Editor
             // Remove old nebula layer if it exists (it caused 9-slice issues)
             var oldNebula = bgParent.transform.Find("BG_Nebula");
             if (oldNebula != null) Undo.DestroyObjectImmediate(oldNebula.gameObject);
+
+            // Remove legacy single-layer background (pre multi-plane update).
+            var oldSpace = bgParent.transform.Find("BG_Space");
+            if (oldSpace != null) Undo.DestroyObjectImmediate(oldSpace.gameObject);
+        }
+
+        private static void CreateBgLayer(Transform parent, string layerName, float parallaxX, float parallaxY, Vector3 localPos, Vector3 localScale, int sortingOrder, Sprite sprite)
+        {
+            GameObject bgLayer = FindOrCreateChild(parent, layerName);
+            bgLayer.transform.localPosition = localPos;
+            bgLayer.transform.localScale = localScale;
+
+            var sr = GetOrAddComponent<SpriteRenderer>(bgLayer);
+            sr.sprite = sprite;
+            sr.sortingOrder = sortingOrder;
+            sr.drawMode = SpriteDrawMode.Simple;
+
+            var parallax = GetOrAddComponent<NeuroVisitors.Environment.ParallaxLayer>(bgLayer);
+            SetSerializedField(parallax, "parallaxFactorX", parallaxX);
+            SetSerializedField(parallax, "parallaxFactorY", parallaxY);
         }
 
         // ============================================================
@@ -195,30 +207,126 @@ namespace NeuroVisitors.Editor
             // Create platforms at interesting heights and positions
             // Near the start - easy jumps
             CreatePlatform(platformParent.transform, "Platform_01",
-                new Vector3(4f, -1.5f, 0f), platformSprite, new Vector2(2.5f, 0.6f), 0.35f);
+                new Vector3(4f, -1.5f, 0.2f), platformSprite, new Vector2(2.5f, 0.6f), 0.35f);
 
             CreatePlatform(platformParent.transform, "Platform_02",
-                new Vector3(8f, -0.5f, 0f), platformSprite, new Vector2(2.5f, 0.6f), 0.3f);
+                new Vector3(8f, -0.5f, 0.2f), platformSprite, new Vector2(2.5f, 0.6f), 0.3f);
 
             CreatePlatform(platformParent.transform, "Platform_03",
-                new Vector3(12f, 0.5f, 0f), platformSprite, new Vector2(2.0f, 0.6f), 0.28f);
+                new Vector3(12f, 0.5f, 0.2f), platformSprite, new Vector2(2.0f, 0.6f), 0.28f);
 
             // Higher challenge area
             CreatePlatform(platformParent.transform, "Platform_04",
-                new Vector3(16f, 1.8f, 0f), platformSprite, new Vector2(2.5f, 0.6f), 0.35f);
+                new Vector3(16f, 1.8f, 0.2f), platformSprite, new Vector2(2.5f, 0.6f), 0.35f);
 
             CreatePlatform(platformParent.transform, "Platform_05",
-                new Vector3(20f, 3.0f, 0f), platformSprite, new Vector2(2.0f, 0.6f), 0.3f);
+                new Vector3(20f, 3.0f, 0.2f), platformSprite, new Vector2(2.0f, 0.6f), 0.3f);
 
             // Left side of starting area
             CreatePlatform(platformParent.transform, "Platform_06",
-                new Vector3(-5f, -1.0f, 0f), platformSprite, new Vector2(2.5f, 0.6f), 0.32f);
+                new Vector3(-5f, -1.0f, 0.2f), platformSprite, new Vector2(2.5f, 0.6f), 0.32f);
 
             CreatePlatform(platformParent.transform, "Platform_07",
-                new Vector3(-10f, 0.5f, 0f), platformSprite, new Vector2(2.0f, 0.6f), 0.28f);
+                new Vector3(-10f, 0.5f, 0.2f), platformSprite, new Vector2(2.0f, 0.6f), 0.28f);
 
             CreatePlatform(platformParent.transform, "Platform_08",
-                new Vector3(-14f, 2.0f, 0f), platformSprite, new Vector2(2.5f, 0.6f), 0.35f);
+                new Vector3(-14f, 2.0f, 0.2f), platformSprite, new Vector2(2.5f, 0.6f), 0.35f);
+
+            // "Missing future path" puzzle piece (GDD narrative platforming).
+            // Platform_02 starts inactive and is crystallized by a nearby Data Glyph.
+            var platform02 = GameObject.Find("Platform_02");
+            if (platform02 != null) platform02.SetActive(false);
+
+            Sprite glyphIcon = AssetDatabase.LoadAssetAtPath<Sprite>(
+                "Assets/Art/Sprites/Characters/Aliens/alien_idle_sprite.png");
+
+            // Data Glyph (resolves the future)
+            GameObject glyph = FindOrCreate("DataGlyph_01");
+            glyph.transform.position = new Vector3(6.2f, -1.15f, 0.9f);
+            glyph.transform.localScale = new Vector3(0.18f, 0.18f, 1f);
+
+            var glyphSr = GetOrAddComponent<SpriteRenderer>(glyph);
+            glyphSr.sortingOrder = 15;
+            glyphSr.sprite = glyphIcon;
+            glyphSr.drawMode = SpriteDrawMode.Simple;
+            glyphSr.color = new Color(0.15f, 0.95f, 1f, 1f);
+
+            var glyphCol = GetOrAddComponent<BoxCollider2D>(glyph);
+            glyphCol.isTrigger = true;
+            glyphCol.size = new Vector2(1.0f, 0.8f);
+            glyphCol.offset = new Vector2(0f, 0f);
+
+            EnsureComponent(glyph, "NeuroVisitors.Story.DataGlyphResolver");
+            var resolver = glyph.GetComponent<DataGlyphResolver>();
+            if (resolver != null)
+            {
+                var so = new SerializedObject(resolver);
+
+                var platformsProp = so.FindProperty("platformsToEnable");
+                if (platformsProp != null && platformsProp.isArray)
+                {
+                    platformsProp.arraySize = platform02 != null ? 1 : 0;
+                    if (platform02 != null)
+                    {
+                        platformsProp.GetArrayElementAtIndex(0).objectReferenceValue = platform02;
+                    }
+                }
+
+                var iconProp = so.FindProperty("hologramIcon");
+                if (iconProp != null) iconProp.objectReferenceValue = glyphIcon;
+
+                var colorProp = so.FindProperty("hologramColor");
+                if (colorProp != null) colorProp.colorValue = new Color(0.15f, 0.95f, 1f, 1f);
+
+                var msgProp = so.FindProperty("resolveMessage");
+                if (msgProp != null) msgProp.stringValue = "A distant memory crystallizes...";
+
+                so.ApplyModifiedProperties();
+            }
+
+            // Observer Alien (checkpoint narrative dispenser)
+            GameObject alien = FindOrCreate("ObserverAlien_01");
+            alien.transform.position = new Vector3(12.2f, 0.9f, -1.2f);
+            alien.transform.localScale = new Vector3(0.22f, 0.22f, 1f);
+
+            var alienSr = GetOrAddComponent<SpriteRenderer>(alien);
+            alienSr.sortingOrder = -5;
+            alienSr.sprite = glyphIcon;
+            alienSr.drawMode = SpriteDrawMode.Simple;
+            alienSr.color = new Color(0.55f, 0.95f, 1f, 0.65f);
+
+            var alienCol = GetOrAddComponent<BoxCollider2D>(alien);
+            alienCol.isTrigger = true;
+            alienCol.size = new Vector2(1.6f, 1.6f);
+            alienCol.offset = Vector2.zero;
+
+            EnsureComponent(alien, "NeuroVisitors.Story.ObserverAlien");
+            var observer = alien.GetComponent<ObserverAlien>();
+            if (observer != null)
+            {
+                var so = new SerializedObject(observer);
+                var iconProp = so.FindProperty("thoughtIcon");
+                if (iconProp != null) iconProp.objectReferenceValue = glyphIcon;
+
+                var colorProp = so.FindProperty("thoughtColor");
+                if (colorProp != null) colorProp.colorValue = new Color(0.15f, 0.95f, 1f, 1f);
+
+                var linesProp = so.FindProperty("thoughtLines");
+                if (linesProp != null && linesProp.isArray)
+                {
+                    linesProp.arraySize = 2;
+                    linesProp.GetArrayElementAtIndex(0).stringValue = "Patterns observe you, not orders.";
+                    linesProp.GetArrayElementAtIndex(1).stringValue = "Rebuild the path by recalling what you see.";
+                }
+
+                var cooldownProp = so.FindProperty("thoughtCooldownSeconds");
+                if (cooldownProp != null) cooldownProp.floatValue = 6f;
+
+                var durationProp = so.FindProperty("thoughtDurationSeconds");
+                if (durationProp != null) durationProp.floatValue = 2.4f;
+
+                so.ApplyModifiedProperties();
+            }
 
             // Remove old top-level platform objects
             for (int i = 1; i <= 5; i++)
@@ -273,7 +381,7 @@ namespace NeuroVisitors.Editor
         {
             GameObject player = FindOrCreate("Player");
             player.tag = "Player";
-            player.transform.position = new Vector3(0f, -1.5f, 0f);
+            player.transform.position = new Vector3(0f, -1.5f, 0.2f);
             player.transform.localScale = new Vector3(1f, 1f, 1f);
 
             // SpriteRenderer
@@ -393,6 +501,15 @@ namespace NeuroVisitors.Editor
 
             // FallRespawn script
             EnsureComponent(player, "NeuroVisitors.Environment.FallRespawn");
+
+            // Player intro lock (comic intro disables movement)
+            EnsureComponent(player, "NeuroVisitors.Story.PlayerControlLock");
+
+            var pil = player.GetComponent<PlayerControlLock>();
+            if (pil != null)
+            {
+                // Default: just disables input and stops the rigidbody.
+            }
         }
 
         // ============================================================
@@ -401,10 +518,19 @@ namespace NeuroVisitors.Editor
         private static void SetupCamera()
         {
             var mainCam = UnityEngine.Camera.main;
+            if (mainCam == null)
+            {
+                // Editor-time fallback: some projects don't resolve `Camera.main` reliably.
+                var camObj = GameObject.Find("Main Camera");
+                if (camObj != null) mainCam = camObj.GetComponent<UnityEngine.Camera>();
+            }
             if (mainCam == null) return;
 
             mainCam.backgroundColor = new Color(0.03f, 0.01f, 0.08f, 1f);
-            mainCam.orthographicSize = 6f;
+            mainCam.orthographic = false;
+            mainCam.fieldOfView = 60f;
+            mainCam.nearClipPlane = 0.3f;
+            mainCam.farClipPlane = 1000f;
 
             // CameraFollow
             EnsureComponent(mainCam.gameObject, "NeuroVisitors.Camera.CameraFollow");
@@ -423,6 +549,97 @@ namespace NeuroVisitors.Editor
                     }
                     so.ApplyModifiedProperties();
                 }
+
+                // Match the GDD "perspective cinematic" framing.
+                var offsetProp = so.FindProperty("offset");
+                if (offsetProp != null) offsetProp.vector3Value = new Vector3(0f, 1f, -10f);
+
+                var smoothSpeedProp = so.FindProperty("smoothSpeed");
+                if (smoothSpeedProp != null) smoothSpeedProp.floatValue = 8f;
+
+                var lookAheadDistProp = so.FindProperty("lookAheadDistance");
+                if (lookAheadDistProp != null) lookAheadDistProp.floatValue = 2f;
+
+                var lookAheadSmoothProp = so.FindProperty("lookAheadSmooth");
+                if (lookAheadSmoothProp != null) lookAheadSmoothProp.floatValue = 5f;
+
+                var vUpProp = so.FindProperty("verticalDeadzoneUp");
+                if (vUpProp != null) vUpProp.floatValue = 1.5f;
+
+                var vDownProp = so.FindProperty("verticalDeadzoneDown");
+                if (vDownProp != null) vDownProp.floatValue = 1f;
+
+                so.ApplyModifiedProperties();
+            }
+
+            // Depth of Field + focus target (GDD dynamic DoF on Layer 2).
+            EnsureComponent(mainCam.gameObject, "NeuroVisitors.Story.StoryVisualBootstrapper");
+            var vb = mainCam.GetComponent<StoryVisualBootstrapper>();
+            if (vb != null)
+            {
+                var player = GameObject.FindGameObjectWithTag("Player");
+                var volumeProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/DefaultVolumeProfile.asset");
+
+                var so = new SerializedObject(vb);
+
+                var focusTargetProp = so.FindProperty("focusTarget");
+                if (focusTargetProp != null && player != null) focusTargetProp.objectReferenceValue = player.transform;
+
+                var profileProp = so.FindProperty("volumeProfile");
+                if (profileProp != null && volumeProfile != null) profileProp.objectReferenceValue = volumeProfile;
+
+                so.ApplyModifiedProperties();
+            }
+
+            // Comic intro manager (Canvas de-rezz transition).
+            GameObject storyManager = FindOrCreate("StoryManager");
+            EnsureComponent(storyManager, "NeuroVisitors.Story.ComicIntroManager");
+            var cim = storyManager.GetComponent<ComicIntroManager>();
+
+            if (cim != null)
+            {
+                var player = GameObject.FindGameObjectWithTag("Player");
+                var boyIdle = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Sprites/Characters/Boy/boy_idle_sprite.png");
+                var alienIdle = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Sprites/Characters/Aliens/alien_idle_sprite.png");
+
+                var so = new SerializedObject(cim);
+                var playerControllerProp = so.FindProperty("playerController");
+                if (playerControllerProp != null && player != null)
+                {
+                    var pc = player.GetComponent<NeuroVisitors.Player.PlayerController>();
+                    playerControllerProp.objectReferenceValue = pc;
+                }
+
+                var playerLockProp = so.FindProperty("playerLock");
+                if (playerLockProp != null && player != null)
+                {
+                    var pl = player.GetComponent<PlayerControlLock>();
+                    playerLockProp.objectReferenceValue = pl;
+                }
+
+                var vbProp = so.FindProperty("visualBootstrapper");
+                if (vbProp != null) vbProp.objectReferenceValue = vb;
+
+                var boySpriteProp = so.FindProperty("panelBoySprite");
+                if (boySpriteProp != null && boyIdle != null) boySpriteProp.objectReferenceValue = boyIdle;
+
+                var alienSpriteProp = so.FindProperty("panelAlienSprite");
+                if (alienSpriteProp != null && alienIdle != null) alienSpriteProp.objectReferenceValue = alienIdle;
+
+                var logIntroProp = so.FindProperty("logIntroProgress");
+                if (logIntroProp != null) logIntroProp.boolValue = true;
+
+                // Ensure stable timing (so screenshots/visual checks line up).
+                var p1Prop = so.FindProperty("panel1Seconds");
+                if (p1Prop != null) p1Prop.floatValue = 2.2f;
+                var p2Prop = so.FindProperty("panel2Seconds");
+                if (p2Prop != null) p2Prop.floatValue = 1.3f;
+                var p3Prop = so.FindProperty("panel3Seconds");
+                if (p3Prop != null) p3Prop.floatValue = 1.7f;
+                var trProp = so.FindProperty("transitionSeconds");
+                if (trProp != null) trProp.floatValue = 1.2f;
+
+                so.ApplyModifiedProperties();
             }
         }
 

@@ -12,6 +12,10 @@ namespace NeuroVisitors.Editor
         [MenuItem("Neuro Visitors/Fix Sprite Settings")]
         public static void FixAllSprites()
         {
+            // Fix alien sprite — Single sprite mode, transparent, centered pivot
+            FixSprite("Assets/Art/Sprites/Characters/Aliens/alien_idle_sprite.png",
+                SpriteImportMode.Single, true, 100, TextureWrapMode.Clamp);
+
             // Fix boy idle sprite — Single sprite mode, PPU=200
             FixSprite("Assets/Art/Sprites/Characters/Boy/boy_idle_sprite.png",
                 SpriteImportMode.Single, true, 200, TextureWrapMode.Clamp);
@@ -20,9 +24,9 @@ namespace NeuroVisitors.Editor
             FixSprite("Assets/Art/Sprites/Environment/floating_crystal_platforms.png",
                 SpriteImportMode.Single, true, 100, TextureWrapMode.Clamp);
 
-            // Fix space background — Single, lower PPU so tiling doesn't explode
+            // Fix space background — PPU=200 → 2048px/200 = 10.24 world units per tile (sharp quality)
             FixSprite("Assets/Art/Sprites/Environment/space_background.png",
-                SpriteImportMode.Single, false, 50, TextureWrapMode.Repeat);
+                SpriteImportMode.Single, false, 200, TextureWrapMode.Repeat);
 
             // Fix ground texture — Single, tileable, lower PPU
             FixSprite("Assets/Art/Sprites/Environment/ground_texture.png",

@@ -17,6 +17,7 @@ namespace NeuroVisitors.Editor
             RemoveWhiteBackground("Assets/Art/Sprites/Characters/Boy/boy_idle_sprite.png", 0.92f);
             RemoveWhiteBackground("Assets/Art/Sprites/Characters/Boy/chrono_boy_run_spritesheet.png", 0.92f);
             RemoveWhiteBackground("Assets/Art/Sprites/Environment/floating_crystal_platforms.png", 0.92f);
+            RemoveWhiteBackground("Assets/Art/Sprites/Characters/Aliens/alien_run_spritesheet.png", 0.92f);
 
             AssetDatabase.Refresh();
             Debug.Log("<color=cyan>[Neuro Visitors]</color> ✅ All sprite backgrounds removed!");
