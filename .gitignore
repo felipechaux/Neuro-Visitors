@@ -63,3 +63,10 @@ Thumbs.db
 
 # Gemini/Agent files
 .gemini/
+
+# Screenshots (runtime captures, not source assets)
+[Aa]ssets/[Ss]creenshots/
+[Aa]ssets/[Ss]creenshots.meta
+
+# MCP for Unity package (dev tool, not game source)
+Packages/com.coplaydev.unity-mcp/
